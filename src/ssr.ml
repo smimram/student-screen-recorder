@@ -350,7 +350,7 @@ let () =
            Dream.get "/" @@ (fun _ -> Dream.text "Hi SSR people!");
            Dream.get "/ssr.js" @@ Dream.from_filesystem "static" "ssr.js";
            Dream.get "/ssr.css" @@ Dream.from_filesystem "static" "ssr.css";
-           Dream.get "/static/**" @@ Dream.static "static";
+           Dream.get "/static/**" @@ Dream.static !Config.static;
            Dream.post "/upload" upload;
            Dream.scope "/admin" [ensure_admin] [
                Dream.get "/" admin;

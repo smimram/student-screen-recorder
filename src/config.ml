@@ -9,6 +9,9 @@ let admin_password = ref "admin"
 (** Path where all internal data is stored. *)
 let data = ref "data"
 
+(** Path where static files are stored. *)
+let static = ref "data/static"
+
 (** Path where screenshots for events are stored. *)
 let events = ref "data/events"
 
