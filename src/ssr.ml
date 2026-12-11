@@ -189,7 +189,8 @@ let admin _ =
                     (fun s ->
                       let video = HTML.a (Printf.sprintf "video/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "video" in
                       let zip = HTML.a (Printf.sprintf "zip/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "images" in
-                      Printf.sprintf "%s [ %s | %s ]" (Student.to_string s) video zip
+                      let screenshots = HTML.a (Printf.sprintf "screenshots/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "screenshots" in
+                      Printf.sprintf "%s [ %s | %s | %s ]" (Student.to_string s) video zip screenshots
                     )
                |> List.map HTML.li
                |> HTML.ol
@@ -212,7 +213,7 @@ let admin _ =
   let body = HTML.html ~head (links ^ warnings ^ alive ^ screenshots ^ events) in
   Dream.html body
 
-let screenshots _ =
+let all_screenshots _ =
   let body =
     Event.list ()
     |> List.map
@@ -296,7 +297,27 @@ let zip request =
       in
       loop ()
     )
-  
+
+let screenshots request =
+  let event = Dream.param request "event" in
+  let lastname = Dream.param request "lastname" in
+  let firstname = Dream.param request "firstname" in
+  let student = Student.make ~firstname ~lastname in
+  let files = Event.student_screenshots event student in
+  let screenshots =
+    HTML.h1 (Printf.sprintf "Screenshots from %s %s (%s)" firstname lastname event) ^
+    HTML.div ~style:"display: flex; flex-wrap: wrap; gap: 10px;"
+      (
+        files
+        |> List.sort compare
+        |> List.map (fun f -> HTML.div (HTML.a ~target:"_blank" (event^"/"^f) (HTML.img ~width:"300" (event^"/"^f) ^ HTML.br () ^ f)))
+        |> String.concat "\n"
+      )
+  in
+  let head = {|<meta http-equiv="refresh" content="60">|} in
+  let body = HTML.html ~head screenshots in
+  Dream.html body
+
 let () =
   let test = ref false in
   let admin_password = ref None in
@@ -342,7 +363,8 @@ let () =
            Dream.scope "/admin" [ensure_admin] [
              Dream.get "/" admin;
              Dream.get "/screenshot/**" @@ Dream.static !Config.events;
-             Dream.get "/screenshots/" screenshots;
+             Dream.get "/screenshots/" all_screenshots;
+             Dream.get "/screenshots/:event/:lastname/:firstname" screenshots;
              Dream.get "/video/:event/:lastname/:firstname" @@ video;
              Dream.get "/zip/:event/:lastname/:firstname" @@ zip;
              Dream.get "/test/" @@ Dream.from_filesystem "static" "test.html";
