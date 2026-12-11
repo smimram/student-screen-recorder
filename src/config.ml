@@ -18,6 +18,7 @@ let events = ref "data/events"
 
 (** Load the configuration file. *)
 let load fname =
+  Dream.log "Loading configuration: %s" fname;
   let yaml = File.read fname |> Yaml.of_string |> Result.get_ok in
   let assoc_assoc l x = match List.assoc_opt x l with Some (`O l) -> l | _ -> [] in
   let on_string l (x:string) (f:string -> unit) = match List.assoc_opt x l with Some (`String s) -> f s | _ -> () in
