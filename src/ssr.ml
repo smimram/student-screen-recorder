@@ -316,10 +316,7 @@ let () =
   let basic_auth ~user ~password handler request =
     let expected = "Basic " ^ Base64.encode_string (user ^ ":" ^ password) in
     if Dream.header request "Authorization" = Some expected then handler request
-    else
-      Dream.respond ~status:`Unauthorized
-        ~headers:["WWW-Authenticate", "Basic realm=\"SSR\""]
-        "Authentication required"
+    else Dream.respond ~status:`Unauthorized ~headers:["WWW-Authenticate", "Basic realm=\"SSR\""] "Authentication required"
   in
   let ensure_static handler request =
     match !Config.static_password with
