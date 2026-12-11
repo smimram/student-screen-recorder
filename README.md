@@ -48,7 +48,8 @@ All the collecting of data and monitoring is done at the url <https://localhost:
 The administrative pages are protected by a login/password which is `admin`/`admin` by default. In order to change the password, create a file `data/ssr.yml` with content of the form
 
 ```yaml
-admin_password: "secretpass"
+admin:
+- password: "secretpass"
 ```
 
 (more options for the program should go there too).

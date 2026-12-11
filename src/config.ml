@@ -3,8 +3,9 @@
 open Extlib
 
 let admin_user = ref "admin"
-
 let admin_password = ref "admin"
+let static_user = ref ""
+let static_password = ref None
 
 (** Path where all internal data is stored. *)
 let data = ref "data"
@@ -18,13 +19,15 @@ let events = ref "data/events"
 (** Load the configuration file. *)
 let load fname =
   let yaml = File.read fname |> Yaml.of_string |> Result.get_ok in
+  let assoc_assoc l x = match List.assoc_opt x l with Some (`O l) -> l | _ -> [] in
+  let on_string l (x:string) (f:string -> unit) = match List.assoc_opt x l with Some (`String s) -> f s | _ -> () in
   match yaml with
   | `O l ->
-     List.iter
-       (function
-        | "admin_user", s -> admin_user := Yaml.Util.to_string_exn s
-        | "admin_password", s -> admin_password := Yaml.Util.to_string_exn s
-        | k, _ -> Printf.printf "ignoring entry: %s\n%!" k
-       ) l
+    let admin = assoc_assoc l "admin" in
+    on_string admin "username" (fun s -> admin_user := s);
+    on_string admin "password" (fun s -> admin_password := s);
+    let static = assoc_assoc l "static" in
+    on_string static "username" (fun s -> static_user := s);
+    on_string static "password" (fun s -> static_password := Some s)
   | `Null -> ()
   | _ -> assert false

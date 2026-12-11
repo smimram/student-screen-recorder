@@ -316,6 +316,9 @@ let () =
     (fun _ -> ())
     "ssr [options]";
 
+  let ensure_static handler request =
+    handler request
+  in
   let ensure_admin handler request =
     match Dream.header request "Authorization" with
     | Some header ->
@@ -342,6 +345,7 @@ let () =
        )
     | None -> Dream.respond ~status:`Unauthorized ~headers:[("WWW-Authenticate", "Basic realm=\"Restricted\"")] "Authentication required"
   in
+
   if not !test then
     Dream.run ~interface:"0.0.0.0"
     @@ Dream.logger
@@ -350,8 +354,10 @@ let () =
            Dream.get "/" @@ (fun _ -> Dream.text "Hi SSR people!");
            Dream.get "/ssr.js" @@ Dream.from_filesystem "static" "ssr.js";
            Dream.get "/ssr.css" @@ Dream.from_filesystem "static" "ssr.css";
-           Dream.get "/static/**" @@ Dream.static !Config.static;
            Dream.post "/upload" upload;
+           Dream.scope "/static" [ensure_static] [
+             Dream.get "/**" @@ Dream.static !Config.static;
+           ];
            Dream.scope "/admin" [ensure_admin] [
                Dream.get "/" admin;
                Dream.get "/screenshots/" screenshots;
@@ -359,5 +365,5 @@ let () =
                Dream.get "/video/:event/:lastname/:firstname" @@ video;
                Dream.get "/zip/:event/:lastname/:firstname" @@ zip;
                Dream.get "/test/" @@ Dream.from_filesystem "static" "test.html";
-             ]
+             ];
          ]
