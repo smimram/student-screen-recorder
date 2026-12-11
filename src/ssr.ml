@@ -313,34 +313,21 @@ let () =
     "ssr [options]";
   Option.iter (fun s -> Config.admin_password := s) !admin_password;
 
+  let basic_auth ~user ~password handler request =
+    let expected = "Basic " ^ Base64.encode_string (user ^ ":" ^ password) in
+    if Dream.header request "Authorization" = Some expected then handler request
+    else
+      Dream.respond ~status:`Unauthorized
+        ~headers:["WWW-Authenticate", "Basic realm=\"SSR\""]
+        "Authentication required"
+  in
   let ensure_static handler request =
-    handler request
+    match !Config.static_password with
+    | Some password -> basic_auth ~user:!Config.static_user ~password handler request
+    | None -> handler request
   in
   let ensure_admin handler request =
-    match Dream.header request "Authorization" with
-    | Some header ->
-       let check_credentials user pass =
-         user = !Config.admin_user && pass = !Config.admin_password
-       in
-       let decode_auth header =
-         match String.split_on_char ' ' header with
-         | ["Basic"; encoded] ->
-            (
-              try
-                let decoded = Base64.decode_exn encoded in
-                match String.split_on_char ':' decoded with
-                | [username; password] -> Some (username, password)
-                | _ -> None
-              with _ -> None
-            )
-         | _ -> None
-       in
-       (
-         match decode_auth header with
-         | Some (user, pass) when check_credentials user pass -> handler request
-         | _ -> Dream.respond ~status:`Unauthorized ~headers:[("WWW-Authenticate", "Basic realm=\"Restricted\"")] "Invalid credentials"
-       )
-    | None -> Dream.respond ~status:`Unauthorized ~headers:[("WWW-Authenticate", "Basic realm=\"Restricted\"")] "Authentication required"
+    basic_auth ~user:!Config.admin_user ~password:!Config.admin_password handler request
   in
 
   if not !test then

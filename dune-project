@@ -16,5 +16,7 @@
    dream
    yaml
    csv
+   (base64 (>= 3.0.0))
+   lwt_ppx
  )
 )

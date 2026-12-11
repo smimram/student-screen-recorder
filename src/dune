@@ -1,6 +1,6 @@
 (executable
  (name ssr)
  (public_name ssr)
- (libraries unix dream yaml csv)
+ (libraries unix dream yaml csv base64)
  (preprocess (pps lwt_ppx))
 )
