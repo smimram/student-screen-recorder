@@ -223,7 +223,7 @@ let all_screenshots _ =
              |> Array.to_list
              |> List.filter (String.ends_with ~suffix:"png")
              |> List.sort compare
-             |> List.map (fun f -> HTML.div (HTML.a ~target:"_blank" (event^"/"^f) (HTML.img ~width:"300" (event^"/"^f) ^ HTML.br () ^ f)))
+             |> List.map (fun f -> HTML.div (HTML.a ~target:"_blank" ("/admin/screenshot/"^event^"/"^f) (HTML.img ~width:"300" ("/admin/screenshot/"^event^"/"^f) ^ HTML.br () ^ f)))
              |> String.concat "\n"
            in
            let s = HTML.div ~style:"display: flex; flex-wrap: wrap; gap: 10px;" s in
@@ -310,7 +310,7 @@ let screenshots request =
       (
         files
         |> List.sort compare
-        |> List.map (fun f -> HTML.div (HTML.a ~target:"_blank" (event^"/"^f) (HTML.img ~width:"300" (event^"/"^f) ^ HTML.br () ^ f)))
+        |> List.map (fun f -> HTML.div (HTML.a ~target:"_blank" ("/admin/screenshot/"^event^"/"^f) (HTML.img ~width:"300" ("/admin/screenshot/"^event^"/"^f) ^ HTML.br () ^ f)))
         |> String.concat "\n"
       )
   in
