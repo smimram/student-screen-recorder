@@ -49,7 +49,8 @@ The administrative pages are protected by a login/password which is `admin`/`adm
 
 ```yaml
 admin:
-- password: "secretpass"
+  username: "admin"
+  password: "secretpass"
 ```
 
 (more options for the program should go there too).

@@ -1,2 +1,6 @@
-admin_user: "admin"
-admin_password: "admin"
+admin:
+  username: "admin"
+  password: "admin"
+static:
+  username: "static"
+  password: "secret"

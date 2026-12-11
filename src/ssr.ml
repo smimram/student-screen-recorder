@@ -299,22 +299,19 @@ let zip request =
   
 let () =
   let test = ref false in
-  let conffile = Filename.concat !Config.data "ssr.yml" in
-  if Sys.file_exists conffile then
-    (
-      Printf.printf "Loading configuration from %s... %!" conffile;
-      Config.load conffile;
-      Printf.printf "done.\n%!"
-    );
+  let admin_password = ref None in
+  Config.load @@ Filename.concat !Config.data "ssr.yml";
   Arg.parse
     (Arg.align
        [
-         "--admin-password", Arg.Set_string Config.admin_password, " Admin password.";
+         "--admin-password", Arg.String (fun s -> admin_password := Some s), " Admin password.";
+         "--config", Arg.String Config.load, "file Configuration file (default: ssr.yml in the data directory).";
          "--test", Arg.Set test, " Only run tests.";
        ]
     )
     (fun _ -> ())
     "ssr [options]";
+  Option.iter (fun s -> Config.admin_password := s) !admin_password;
 
   let ensure_static handler request =
     handler request
