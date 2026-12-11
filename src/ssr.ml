@@ -303,7 +303,7 @@ let screenshots request =
   let lastname = Dream.param request "lastname" in
   let firstname = Dream.param request "firstname" in
   let student = Student.make ~firstname ~lastname in
-  let files = Event.student_screenshots event student in
+  let files = List.map Filename.basename @@ Event.student_screenshots event student in
   let screenshots =
     HTML.h1 (Printf.sprintf "Screenshots from %s %s (%s)" firstname lastname event) ^
     HTML.div ~style:"display: flex; flex-wrap: wrap; gap: 10px;"
