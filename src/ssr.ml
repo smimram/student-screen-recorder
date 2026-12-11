@@ -172,7 +172,7 @@ let admin _ =
     List.map
       (fun (e, uu) ->
         let open Last in
-        let uu = uu |> List.map (fun (u,l) -> HTML.div (HTML.a ~target:"_blank" ("screenshots/"^l.filename) (HTML.img ~width:"400" ("screenshots/"^l.filename)) ^ HTML.br () ^ Student.to_string u)) |> String.concat "\n" in
+        let uu = uu |> List.map (fun (u,l) -> HTML.div (HTML.a ~target:"_blank" ("screenshot/"^l.filename) (HTML.img ~width:"400" ("screenshot/"^l.filename)) ^ HTML.br () ^ Student.to_string u)) |> String.concat "\n" in
         HTML.h2 e ^ HTML.div ~style:"display: flex; flex-wrap: wrap; gap: 10px;" uu
       ) @@ Last.by_event ()
     |> String.concat "\n"
@@ -340,11 +340,11 @@ let () =
              Dream.get "/**" @@ Dream.static !Config.static;
            ];
            Dream.scope "/admin" [ensure_admin] [
-               Dream.get "/" admin;
-               Dream.get "/screenshots/" screenshots;
-               Dream.get "/screenshots/**" @@ Dream.static !Config.events;
-               Dream.get "/video/:event/:lastname/:firstname" @@ video;
-               Dream.get "/zip/:event/:lastname/:firstname" @@ zip;
-               Dream.get "/test/" @@ Dream.from_filesystem "static" "test.html";
-             ];
+             Dream.get "/" admin;
+             Dream.get "/screenshot/**" @@ Dream.static !Config.events;
+             Dream.get "/screenshots/" screenshots;
+             Dream.get "/video/:event/:lastname/:firstname" @@ video;
+             Dream.get "/zip/:event/:lastname/:firstname" @@ zip;
+             Dream.get "/test/" @@ Dream.from_filesystem "static" "test.html";
+           ];
          ]
