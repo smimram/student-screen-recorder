@@ -48,11 +48,19 @@ module Disk = struct
   type t =
     {
       total : float;
-      used : float;
+      used : float; (** used by the path itself, not by the whole partition *)
       available : float;
     }
 
-  (** Usage of the partition containing given path. *)
+  (** Size of the contents of a directory. *)
+  let size path =
+    let ic = Unix.open_process_args_in "du" [|"du"; "-s"; "-k"; "-H"; path|] in
+    let s = In_channel.input_all ic in
+    (* We ignore the exit status: du still prints the total when some files are not readable. *)
+    ignore (Unix.close_process_in ic);
+    Scanf.sscanf s "%f" (fun s -> s *. 1024.)
+
+  (** Size of given path, along with the available and total space on its partition. *)
   let usage path =
     try
       let ic = Unix.open_process_args_in "df" [|"df"; "-P"; "-k"; path|] in
@@ -60,8 +68,8 @@ module Disk = struct
       match Unix.close_process_in ic, lines with
       | Unix.WEXITED 0, _header::line::_ ->
          Scanf.sscanf line "%s %f %f %f"
-           (fun _ total used available ->
-             Some { total = total *. 1024.; used = used *. 1024.; available = available *. 1024. })
+           (fun _ total _ available ->
+             Some { total = total *. 1024.; used = size path; available = available *. 1024. })
       | _ -> None
     with
     | e ->

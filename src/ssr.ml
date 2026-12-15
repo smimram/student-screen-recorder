@@ -207,7 +207,7 @@ let admin _ =
       match Disk.usage !Config.data with
       | Some d ->
          let size = Disk.string_of_size in
-         Printf.sprintf "Disk: %s used / %s remaining / %s total" (size d.used) (size d.available) (size d.total)
+         Printf.sprintf "Disk: %s used by data / %s remaining / %s total" (size d.used) (size d.available) (size d.total)
       | None -> "Disk: usage unavailable"
     in
     let cpu =
