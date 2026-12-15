@@ -210,7 +210,14 @@ let admin _ =
          Printf.sprintf "Disk: %s used / %s remaining / %s total" (size d.used) (size d.available) (size d.total)
       | None -> "Disk: usage unavailable"
     in
-    HTML.h1 "System" ^ HTML.p disk
+    let cpu =
+      match CPU.load () with
+      | Some load ->
+         let cores = CPU.cores () in
+         Printf.sprintf "CPU: %.0f%% (load %.2f on %d cores)" (100. *. load /. float_of_int cores) load cores
+      | None -> "CPU: load unavailable"
+    in
+    HTML.h1 "System" ^ HTML.ul (List.map HTML.li [disk; cpu])
   in
   let head = {|<meta http-equiv="refresh" content="60">|} in
   let links =

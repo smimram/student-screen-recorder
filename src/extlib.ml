@@ -78,6 +78,22 @@ module Disk = struct
     aux s ["B"; "KiB"; "MiB"; "GiB"; "TiB"]
 end
 
+(** CPU usage. *)
+module CPU = struct
+  (** Number of cores. *)
+  let cores () = Domain.recommended_domain_count ()
+
+  (** Load average over the last minute. *)
+  let load () =
+    try
+      let line = In_channel.with_open_bin "/proc/loadavg" In_channel.input_all in
+      Some (Scanf.sscanf line "%f" Fun.id)
+    with
+    | e ->
+       Dream.log "Could not determine CPU load: %s" (Printexc.to_string e);
+       None
+end
+
 module Time = struct
   let of_string s =
     let year, month, day, hour, min, sec = Scanf.sscanf s "%d-%d-%d %d:%d" (fun y m d h mi -> (y, m, d, h, mi, 0)) in
