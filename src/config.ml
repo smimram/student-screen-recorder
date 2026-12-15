@@ -7,15 +7,15 @@ let admin_password = ref "admin"
 let static_user = ref ""
 let static_password = ref None
 
-(** When a static file is available. *)
-type availability =
+(** Options for static files. *)
+type file_options =
   {
     after : float option; (** only available from this time *)
     before : float option; (** only available until this time *)
   }
 
 (** Static files with restricted availability (paths are relative to the static directory). *)
-let static_files : (string * availability) list ref = ref []
+let static_files : (string * file_options) list ref = ref []
 
 (** Whether a static file is available at given time. *)
 let static_available time file =
