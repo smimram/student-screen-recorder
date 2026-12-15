@@ -357,6 +357,13 @@ let latest_screenshot request =
      let head = {|<meta http-equiv="refresh" content="30">|} in
      Dream.html @@ HTML.html ~head body
 
+(** Load a static file, if it is currently available. *)
+let static_loader root path request =
+  (* A null byte would truncate the name when opening the file, and thus bypass the restrictions. *)
+  if String.contains path '\000' then Dream.empty `Not_Found
+  else if Config.static_available (Unix.time ()) path then Dream.from_filesystem root path request
+  else Dream.respond ~status:`Forbidden "This file is not available at this time."
+
 let () =
   let test = ref false in
   let admin_password = ref None in
@@ -397,7 +404,7 @@ let () =
            Dream.get "/ssr.css" @@ Dream.from_filesystem "static" "ssr.css";
            Dream.post "/upload" upload;
            Dream.scope "/static" [ensure_static] [
-             Dream.get "/**" @@ Dream.static !Config.static;
+             Dream.get "/**" @@ Dream.static ~loader:static_loader !Config.static;
            ];
            Dream.scope "/admin" [ensure_admin] [
              Dream.get "/" admin;
