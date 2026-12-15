@@ -253,69 +253,105 @@ let all_screenshots _ =
   let body = HTML.html body in
   Dream.html body
 
-let video request =
-  let event = Dream.param request "event" in
-  let lastname = Dream.param request "lastname" in
-  let firstname = Dream.param request "firstname" in
-  let student = Student.make ~firstname ~lastname in
-  let files = Event.student_screenshots event student in
-  Dream.log "Generating video for %s in %s" (Student.to_string student) event;
-  let cmd =
-    Filename.quote_command "cat" files
-    ^ " | "
-    ^ Filename.quote_command "ffmpeg" ["-framerate";"1/10";"-f";"image2pipe";"-i";"-";"-c:v";"libsvtav1";"-preset";"6";"-pix_fmt";"yuv420p";"-f";"matroska";"-"]
+(** Run a command which produces a file and send this file to the client. The
+    command is given the name of the file to write, and [input] can be used to
+    write on its standard input. *)
+let export ~content_type ~filename ?(input=fun _ -> Lwt.return_unit) command =
+  let dir = Filename.temp_dir "ssr" "" in
+  let file = Filename.concat dir filename in
+  let cleanup () =
+    if Sys.file_exists file then Sys.remove file;
+    if Sys.file_exists dir then Sys.rmdir dir
   in
-  Dream.log "Executing: %s\n%!" cmd;
-  Dream.stream
-    ~headers:[
-      "Content-Type", "video/x-matroska";
-      "Content-Disposition", Printf.sprintf "attachment; filename=\"%s.mkv\"" (Student.slug student);
-    ]
-    (fun stream ->
-      let ic = Unix.open_process_in cmd in
-      let buffer = Bytes.create 65536 in
-      let open Lwt.Infix in
-      let rec loop () =
-        match input ic buffer 0 (Bytes.length buffer) with
-        | 0 ->
-           ignore (Unix.close_process_in ic);
-           Dream.close stream
-        | n ->
-           Dream.write stream (Bytes.sub_string buffer 0 n)
-           >>= loop
-      in
-      loop ()
-    )
+  (* The file can be removed as soon as it is opened: we can still read it, and
+     nothing is left behind if the client disconnects. *)
+  let run () =
+    let command = command file in
+    Dream.log "Executing: %s ..." (String.concat " " @@ List.filteri (fun i _ -> i < 30) command);
+    let%lwt status =
+      Lwt_process.with_process_out ("", Array.of_list command)
+        (fun p ->
+          let%lwt () =
+            try%lwt input p#stdin
+            with Unix.Unix_error (Unix.EPIPE, _, _) -> Lwt.return_unit (* the status will tell what happened *)
+          in
+          p#close)
+    in
+    if status = Unix.WEXITED 0 then
+      let%lwt fd = Lwt_unix.openfile file [Unix.O_RDONLY; Unix.O_CLOEXEC] 0 in
+      Lwt.return_some fd
+    else Lwt.return_none
+  in
+  match%lwt Lwt.finalize run (fun () -> cleanup (); Lwt.return_unit) with
+  | None ->
+     Dream.error (fun log -> log "Could not generate %s" filename);
+     Dream.respond ~status:`Internal_Server_Error "The export failed, see the logs of the server."
+  | Some fd ->
+     let%lwt { Unix.st_size; _ } = Lwt_unix.fstat fd in
+     Dream.stream
+       ~headers:[
+         "Content-Type", content_type;
+         "Content-Disposition", Printf.sprintf "attachment; filename=\"%s\"" filename;
+         "Content-Length", string_of_int st_size;
+       ]
+       (fun stream ->
+         let buffer = Bytes.create 65536 in
+         let rec loop () =
+           match%lwt Lwt_unix.read fd buffer 0 (Bytes.length buffer) with
+           | 0 -> Dream.close stream
+           | n ->
+              (* Writing might block forever when the client disconnects. *)
+              let%lwt () = Lwt_unix.with_timeout 600. (fun () -> Dream.write stream (Bytes.sub_string buffer 0 n)) in
+              loop ()
+         in
+         Lwt.finalize loop (fun () -> Lwt_unix.close fd))
 
-let zip request =
+(** Handle the export of the screenshots of a student. *)
+let export_screenshots f request =
   let event = Dream.param request "event" in
   let lastname = Dream.param request "lastname" in
   let firstname = Dream.param request "firstname" in
   let student = Student.make ~firstname ~lastname in
-  let files = Event.student_screenshots event student in
+  match List.filter Sys.file_exists @@ Event.student_screenshots event student with
+  | [] -> Dream.respond ~status:`Not_Found "No screenshot found."
+  | files -> f ~event ~student files
+
+(** Smallest size in which all the given images fit. *)
+let video_size files =
+  let width, height = List.filter_map PNG.size files |> List.fold_left (fun (w,h) (w',h') -> max w w', max h h') (0, 0) in
+  (* The encoder requires even dimensions, and we don't trust sizes too much since files come from students. *)
+  let clamp m n = max 64 (min m n) / 2 * 2 in
+  clamp 7680 width, clamp 4320 height
+
+let video =
+  export_screenshots @@ fun ~event ~student files ->
+  Dream.log "Generating video for %s in %s" (Student.to_string student) event;
+  let width, height = video_size files in
+  (* Screenshots can have various sizes: preserve the aspect ratio. *)
+  let filter = Printf.sprintf "scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1" width height width height in
+  let input oc =
+    Lwt_list.iter_s
+      (fun file ->
+        let%lwt data = Lwt_io.with_file ~mode:Lwt_io.Input file Lwt_io.read in
+        Lwt_io.write oc data)
+      files
+  in
+  export ~content_type:"video/x-matroska" ~filename:(Student.slug student ^ ".mkv") ~input
+    (fun output ->
+      [
+        "ffmpeg"; "-v"; "warning";
+        "-framerate"; "1/10"; "-f"; "image2pipe"; "-i"; "-";
+        "-vf"; filter;
+        (* One keyframe per minute, so that we can seek. *)
+        "-c:v"; "libsvtav1"; "-preset"; "6"; "-g"; "6"; "-pix_fmt"; "yuv420p";
+        "-f"; "matroska"; output
+      ])
+
+let zip =
+  export_screenshots @@ fun ~event ~student files ->
   Dream.log "Generating zip for %s in %s" (Student.to_string student) event;
-  let cmd = Filename.quote_command "zip" (["-j";"-"]@files) in
-  Dream.log "Executing: %s\n%!" cmd;
-  Dream.stream
-    ~headers:[
-      "Content-Type", "application/zip";
-      "Content-Disposition", Printf.sprintf "attachment; filename=\"%s.zip\"" (Student.slug student);
-    ]
-    (fun stream ->
-      let ic = Unix.open_process_in cmd in
-      let buffer = Bytes.create 65536 in
-      let open Lwt.Infix in
-      let rec loop () =
-        match input ic buffer 0 (Bytes.length buffer) with
-        | 0 ->
-           ignore (Unix.close_process_in ic);
-           Dream.close stream
-        | n ->
-           Dream.write stream (Bytes.sub_string buffer 0 n)
-           >>= loop
-      in
-      loop ()
-    )
+  export ~content_type:"application/zip" ~filename:(Student.slug student ^ ".zip")
+    (fun output -> ["zip"; "-q"; "-j"; output]@files)
 
 let screenshots request =
   let event = Dream.param request "event" in

@@ -42,6 +42,18 @@ module File = struct
     close_out oc
 end
 
+module PNG = struct
+  (** Width and height of a PNG file, if it is one. *)
+  let size fname =
+    In_channel.with_open_bin fname
+      (fun ic ->
+        match In_channel.really_input_string ic 24 with
+        | Some s when String.starts_with ~prefix:"\x89PNG\r\n\x1a\n" s ->
+           let get i = Int32.to_int (String.get_int32_be s i) in
+           Some (get 16, get 20)
+        | _ -> None)
+end
+
 (** Disk usage. *)
 module Disk = struct
   (** Sizes are in bytes. *)
