@@ -253,58 +253,54 @@ let all_screenshots _ =
   let body = HTML.html body in
   Dream.html body
 
-(** Run a command which produces a file and send this file to the client. The
-    command is given the name of the file to write, and [input] can be used to
-    write on its standard input. *)
+(** Run a command and stream its output to the client, as a file. [input] can be
+    used to write on the standard input of the command. *)
 let export ~content_type ~filename ?(input=fun _ -> Lwt.return_unit) command =
-  let dir = Filename.temp_dir "ssr" "" in
-  let file = Filename.concat dir filename in
-  let cleanup () =
-    if Sys.file_exists file then Sys.remove file;
-    if Sys.file_exists dir then Sys.rmdir dir
+  Dream.log "Executing: %s ..." (String.concat " " @@ List.filteri (fun i _ -> i < 30) command);
+  let p = Lwt_process.open_process ("", Array.of_list command) in
+  let stop () =
+    p#terminate;
+    let%lwt _ = p#close in
+    Lwt.return_unit
   in
-  (* The file can be removed as soon as it is opened: we can still read it, and
-     nothing is left behind if the client disconnects. *)
-  let run () =
-    let command = command file in
-    Dream.log "Executing: %s ..." (String.concat " " @@ List.filteri (fun i _ -> i < 30) command);
-    let%lwt status =
-      Lwt_process.with_process_out ("", Array.of_list command)
-        (fun p ->
-          let%lwt () =
-            try%lwt input p#stdin
-            with Unix.Unix_error (Unix.EPIPE, _, _) -> Lwt.return_unit (* the status will tell what happened *)
-          in
-          p#close)
-    in
-    if status = Unix.WEXITED 0 then
-      let%lwt fd = Lwt_unix.openfile file [Unix.O_RDONLY; Unix.O_CLOEXEC] 0 in
-      Lwt.return_some fd
-    else Lwt.return_none
-  in
-  match%lwt Lwt.finalize run (fun () -> cleanup (); Lwt.return_unit) with
-  | None ->
+  (* The input is written in the background, since we have to read the output in the meantime. *)
+  Lwt.async (fun () ->
+      try%lwt
+        let%lwt () = input p#stdin in
+        Lwt_io.close p#stdin
+      with
+      | Unix.Unix_error (Unix.EPIPE, _, _) | Lwt_io.Channel_closed _ -> Lwt.return_unit (* the command has stopped *)
+      | e ->
+         Dream.error (fun log -> log "Could not write the input for %s: %s" filename (Printexc.to_string e));
+         p#terminate;
+         Lwt.return_unit);
+  let read () = Lwt_io.read ~count:65536 p#stdout in
+  (* We wait for the beginning of the output, in order to report an error if there is none. *)
+  match%lwt read () with
+  | "" ->
+     let%lwt () = stop () in
      Dream.error (fun log -> log "Could not generate %s" filename);
      Dream.respond ~status:`Internal_Server_Error "The export failed, see the logs of the server."
-  | Some fd ->
-     let%lwt { Unix.st_size; _ } = Lwt_unix.fstat fd in
+  | data ->
      Dream.stream
        ~headers:[
          "Content-Type", content_type;
          "Content-Disposition", Printf.sprintf "attachment; filename=\"%s\"" filename;
-         "Content-Length", string_of_int st_size;
        ]
        (fun stream ->
-         let buffer = Bytes.create 65536 in
-         let rec loop () =
-           match%lwt Lwt_unix.read fd buffer 0 (Bytes.length buffer) with
-           | 0 -> Dream.close stream
-           | n ->
+         let rec loop = function
+           | "" ->
+              let%lwt status = p#close in
+              (* Dream has no way of signaling to the client that the file is incomplete. *)
+              if status <> Unix.WEXITED 0 then Dream.error (fun log -> log "Generation of %s failed, the file is incomplete" filename);
+              Dream.close stream
+           | data ->
               (* Writing might block forever when the client disconnects. *)
-              let%lwt () = Lwt_unix.with_timeout 600. (fun () -> Dream.write stream (Bytes.sub_string buffer 0 n)) in
-              loop ()
+              let%lwt () = Lwt_unix.with_timeout 120. (fun () -> Dream.write stream data) in
+              let%lwt data = read () in
+              loop data
          in
-         Lwt.finalize loop (fun () -> Lwt_unix.close fd))
+         Lwt.finalize (fun () -> loop data) stop)
 
 (** Handle the export of the screenshots of a student. *)
 let export_screenshots f request =
@@ -337,21 +333,24 @@ let video =
       files
   in
   export ~content_type:"video/x-matroska" ~filename:(Student.slug student ^ ".mkv") ~input
-    (fun output ->
-      [
-        "ffmpeg"; "-v"; "warning";
-        "-framerate"; "1/10"; "-f"; "image2pipe"; "-i"; "-";
-        "-vf"; filter;
-        (* One keyframe per minute, so that we can seek. *)
-        "-c:v"; "libsvtav1"; "-preset"; "6"; "-g"; "6"; "-pix_fmt"; "yuv420p";
-        "-f"; "matroska"; output
-      ])
+    [
+      "ffmpeg"; "-v"; "warning";
+      "-framerate"; "1/10"; "-f"; "image2pipe"; "-i"; "-";
+      "-vf"; filter;
+      (* One keyframe per minute, so that we can seek. *)
+      "-c:v"; "libsvtav1"; "-preset"; "10"; "-g"; "6"; "-pix_fmt"; "yuv420p";
+      (* Less parallelism, in order to limit the memory usage. *)
+      "-svtav1-params"; "lp=2";
+      (* The duration cannot be added afterwards when streaming, so we announce it. *)
+      "-metadata:s:v"; Printf.sprintf "DURATION=%d" (10 * List.length files);
+      "-f"; "matroska"; "-"
+    ]
 
 let zip =
   export_screenshots @@ fun ~event ~student files ->
   Dream.log "Generating zip for %s in %s" (Student.to_string student) event;
   export ~content_type:"application/zip" ~filename:(Student.slug student ^ ".zip")
-    (fun output -> ["zip"; "-q"; "-j"; output]@files)
+    (["zip"; "-q"; "-j"; "-"]@files)
 
 let screenshots request =
   let event = Dream.param request "event" in
