@@ -203,6 +203,7 @@ let admin _ =
     HTML.h1 "All events" ^ events
   in
   let system =
+    let time = "Time: " ^ Time.to_string (Unix.time ()) in
     let disk =
       match Disk.usage !Config.data with
       | Some d ->
@@ -217,7 +218,7 @@ let admin _ =
          Printf.sprintf "CPU: %.0f%% (load %.2f on %d cores)" (100. *. load /. float_of_int cores) load cores
       | None -> "CPU: load unavailable"
     in
-    HTML.h1 "System" ^ HTML.ul (List.map HTML.li [disk; cpu])
+    HTML.h1 "System" ^ HTML.ul (List.map HTML.li [disk; cpu; time])
   in
   let head = {|<meta http-equiv="refresh" content="60">|} in
   let links =

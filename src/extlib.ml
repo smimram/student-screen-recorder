@@ -121,10 +121,11 @@ module Time = struct
     in
     fst @@ Unix.mktime tm
 
+  (** Local time, in the format accepted by [of_string]. *)
   let to_string t =
     let open Unix in
-    let tm = Unix.gmtime t in
-    Printf.sprintf "%d-%d-%d %d:%d" (tm.tm_year+1900) (tm.tm_mon+1) tm.tm_mday tm.tm_hour tm.tm_min
+    let tm = Unix.localtime t in
+    Printf.sprintf "%04d-%02d-%02d %02d:%02d" (tm.tm_year+1900) (tm.tm_mon+1) tm.tm_mday tm.tm_hour tm.tm_min
 end
 
 module String = struct
