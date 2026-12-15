@@ -42,6 +42,42 @@ module File = struct
     close_out oc
 end
 
+(** Disk usage. *)
+module Disk = struct
+  (** Sizes are in bytes. *)
+  type t =
+    {
+      total : float;
+      used : float;
+      available : float;
+    }
+
+  (** Usage of the partition containing given path. *)
+  let usage path =
+    try
+      let ic = Unix.open_process_args_in "df" [|"df"; "-P"; "-k"; path|] in
+      let lines = In_channel.input_all ic |> String.split_on_char '\n' in
+      match Unix.close_process_in ic, lines with
+      | Unix.WEXITED 0, _header::line::_ ->
+         Scanf.sscanf line "%s %f %f %f"
+           (fun _ total used available ->
+             Some { total = total *. 1024.; used = used *. 1024.; available = available *. 1024. })
+      | _ -> None
+    with
+    | e ->
+       Dream.log "Could not determine disk usage: %s" (Printexc.to_string e);
+       None
+
+  (** String representation of a size. *)
+  let string_of_size s =
+    let rec aux s = function
+      | [u] -> Printf.sprintf "%.1f %s" s u
+      | u::uu -> if s < 1024. then Printf.sprintf "%.1f %s" s u else aux (s /. 1024.) uu
+      | [] -> assert false
+    in
+    aux s ["B"; "KiB"; "MiB"; "GiB"; "TiB"]
+end
+
 module Time = struct
   let of_string s =
     let year, month, day, hour, min, sec = Scanf.sscanf s "%d-%d-%d %d:%d" (fun y m d h mi -> (y, m, d, h, mi, 0)) in

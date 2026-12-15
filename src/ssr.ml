@@ -202,6 +202,16 @@ let admin _ =
     in
     HTML.h1 "All events" ^ events
   in
+  let system =
+    let disk =
+      match Disk.usage !Config.data with
+      | Some d ->
+         let size = Disk.string_of_size in
+         Printf.sprintf "Disk: %s used / %s remaining / %s total" (size d.used) (size d.available) (size d.total)
+      | None -> "Disk: usage unavailable"
+    in
+    HTML.h1 "System" ^ HTML.p disk
+  in
   let head = {|<meta http-equiv="refresh" content="60">|} in
   let links =
     List.map HTML.li
@@ -211,7 +221,7 @@ let admin _ =
       ]
     |> HTML.ul
   in
-  let body = HTML.html ~head (links ^ warnings ^ alive ^ screenshots ^ events) in
+  let body = HTML.html ~head (links ^ warnings ^ alive ^ screenshots ^ events ^ system) in
   Dream.html body
 
 let all_screenshots _ =
