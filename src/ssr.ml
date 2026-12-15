@@ -390,7 +390,7 @@ let latest_screenshot request =
        ^ HTML.a ~target:"_blank" url (HTML.img ~width:"100%" url)
        ^ HTML.p file
      in
-     let head = {|<meta http-equiv="refresh" content="30">|} in
+     let head = {|<meta http-equiv="refresh" content="10">|} in
      Dream.html @@ HTML.html ~head body
 
 (** Load a static file, if it is currently available. *)
