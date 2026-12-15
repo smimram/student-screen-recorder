@@ -2,7 +2,7 @@ FROM debian:stable-slim
 
 RUN apt-get -y update
 
-RUN apt-get -y install build-essential ocaml opam ffmpeg
+RUN apt-get -y install build-essential ocaml opam ffmpeg zip
 
 WORKDIR /home
 
