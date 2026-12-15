@@ -65,10 +65,10 @@ static:
   password: "secret"
   files:
     subject.pdf:
-      after: 2026-12-15T14:00
+      after: 2026-12-15 14:00
     my-exam/solution.pdf:
-      after: 2026-12-15T17:00
-      before: 2027-01-01T14:00
+      after: 2026-12-15 17:00
+      before: 2027-01-01 14:00
 ```
 
 Both `after` and `before` are optional, files which are not listed are always available, and names are relative to `data/static/`. Times are in the timezone of the server, which is usually UTC in docker. A file with an invalid `after` or `before` is never served (the error is in the logs).

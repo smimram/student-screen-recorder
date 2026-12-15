@@ -6,7 +6,7 @@ static:
   password: "secret"
   files:
     secret.txt:
-      after: 2026-12-15T13:59
+      after: 2026-12-15 13:59
     secret2.txt:
-      after: 2026-12-15T14:00
-      before: 2027-01-01T14:00
+      after: 2026-12-15 14:00
+      before: 2027-01-01 14:00
