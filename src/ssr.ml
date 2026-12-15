@@ -190,7 +190,8 @@ let admin _ =
                       let video = HTML.a (Printf.sprintf "video/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "video" in
                       let zip = HTML.a (Printf.sprintf "zip/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "images" in
                       let screenshots = HTML.a (Printf.sprintf "screenshots/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "screenshots" in
-                      Printf.sprintf "%s [ %s | %s | %s ]" (Student.to_string s) video zip screenshots
+                      let live = HTML.a (Printf.sprintf "screenshot/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "live" in
+                      Printf.sprintf "%s [ %s | %s | %s | %s ]" (Student.to_string s) video zip screenshots live
                     )
                |> List.map HTML.li
                |> HTML.ol
@@ -318,6 +319,27 @@ let screenshots request =
   let body = HTML.html ~head screenshots in
   Dream.html body
 
+(** Latest screenshot from a student. *)
+let latest_screenshot request =
+  let event = Dream.param request "event" in
+  let lastname = Dream.param request "lastname" in
+  let firstname = Dream.param request "firstname" in
+  let student = Student.make ~firstname ~lastname in
+  let files = if Event.exists event then Event.student_screenshots event student else [] in
+  (* Screenshots are recorded in chronological order. *)
+  match List.rev files with
+  | [] -> Dream.respond ~status:`Not_Found "No screenshot found."
+  | file::_ ->
+     let file = Filename.basename file in
+     let url = "/admin/screenshot/"^event^"/"^file in
+     let body =
+       HTML.h1 (Printf.sprintf "Latest screenshot from %s %s (%s)" firstname lastname event)
+       ^ HTML.a ~target:"_blank" url (HTML.img ~width:"100%" url)
+       ^ HTML.p file
+     in
+     let head = {|<meta http-equiv="refresh" content="30">|} in
+     Dream.html @@ HTML.html ~head body
+
 let () =
   let test = ref false in
   let admin_password = ref None in
@@ -362,6 +384,7 @@ let () =
            ];
            Dream.scope "/admin" [ensure_admin] [
              Dream.get "/" admin;
+             Dream.get "/screenshot/:event/:lastname/:firstname" latest_screenshot;
              Dream.get "/screenshot/**" @@ Dream.static !Config.events;
              Dream.get "/screenshots/" all_screenshots;
              Dream.get "/screenshots/:event/:lastname/:firstname" screenshots;
