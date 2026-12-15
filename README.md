@@ -55,6 +55,24 @@ admin:
 
 (more options for the program should go there too).
 
+## Static files
+
+Files put in `data/static/` are served under <https://localhost:8080/static/>. In `data/ssr.yml`, you can protect them by a login/password, and restrict when some of them are available:
+
+```yaml
+static:
+  username: "static"
+  password: "secret"
+  files:
+    subject.pdf:
+      after: 2026-12-15 14:00
+    my-exam/solution.pdf:
+      after: 2026-12-15 17:00
+      before: 2027-01-01 14:00
+```
+
+Both `after` and `before` are optional, files which are not listed are always available, and names are relative to `data/static/`. Times are in the timezone of the server, which is usually UTC in docker. A file with an invalid `after` or `before` is never served (the error is in the logs).
+
 ## Deploying using docker
 
 In order to deploy on a server, we provide a [docker image](docker/Dockerfile). We provide a simple launch command in the makefile, but it is better to run it in the following way:

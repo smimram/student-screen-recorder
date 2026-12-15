@@ -103,8 +103,14 @@ module CPU = struct
 end
 
 module Time = struct
+  (** Parse a local time of the form "2026-12-15T14:00" or "2026-12-15 14:00". *)
   let of_string s =
-    let year, month, day, hour, min, sec = Scanf.sscanf s "%d-%d-%d %d:%d" (fun y m d h mi -> (y, m, d, h, mi, 0)) in
+    let year, month, day, hour, min, sec =
+      Scanf.sscanf s "%4u-%2u-%2u%c%2u:%2u%!"
+        (fun y m d sep h mi ->
+          if not (List.mem sep ['T'; ' '] && 1 <= m && m <= 12 && 1 <= d && d <= 31 && h <= 23 && mi <= 59) then failwith "Invalid time: %s" s;
+          (y, m, d, h, mi, 0))
+    in
     let tm =
       {
         Unix.
