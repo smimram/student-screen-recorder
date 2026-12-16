@@ -1,3 +1,231 @@
+/* Style for the administrative pages. The generated HTML has no classes, so
+   that we rely on its structure: see [admin], [all_screenshots], [screenshots]
+   and [latest_screenshot] in src/ssr.ml. */
+
+:root {
+  --background: #f5f6f8;
+  --surface: #ffffff;
+  --border: #dde1e7;
+  --text: #1f2733;
+  --muted: #5d6878;
+  --accent: #1d5fa8;
+  --warning: #8a4b00;
+  --warning-background: #fff6e5;
+  --warning-border: #f0cf94;
+  --radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: sans-serif;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 32px 48px;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Titles */
+
+h1, h2 {
+  line-height: 1.3;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 40px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 22px;
+}
+
+h2 {
+  margin: 24px 0 8px;
+  font-size: 16px;
+}
+
+h1:first-child, h2:first-child {
+  margin-top: 0;
+}
+
+p {
+  margin: 12px 0 8px;
+}
+
+/* Links */
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Lists */
+
+ul, ol {
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+
+ul {
+  list-style: none;
+}
+
+ol {
+  list-style-position: inside;
+}
+
+ul:empty, ol:empty {
+  display: none;
+}
+
+li {
+  padding: 8px 16px;
+  overflow-wrap: anywhere;
+}
+
+li + li {
+  border-top: 1px solid var(--border);
+}
+
+li::marker {
+  color: var(--muted);
+}
+
+/* Navigation: the list at the very top of the main page. */
+
+body > ul:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: none;
+  border: none;
+}
+
+body > ul:first-child > li {
+  padding: 0;
+  border: none;
+}
+
+body > ul:first-child a {
+  display: block;
+  padding: 6px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+
+body > ul:first-child a:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+/* Warnings: the only section with a paragraph just after the first title. */
+
+body > ul:first-child + h1 + p {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+body > ul:first-child + h1 + p + ul {
+  background: var(--warning-background);
+  border-color: var(--warning-border);
+  color: var(--warning);
+}
+
+body > ul:first-child + h1 + p + ul > li {
+  border-color: var(--warning-border);
+}
+
+/* Students recently gone. */
+
+ol + p, ol + p + ul {
+  color: var(--muted);
+}
+
+/* Screenshots */
+
+img {
+  display: block;
+  height: auto;
+  background: var(--border);
+  /* Reserve some space until the actual dimensions are known. */
+  aspect-ratio: auto 16 / 9;
+}
+
+/* Galleries are flex containers (this is set inline in the HTML). */
+body > div {
+  justify-content: center;
+}
+
+/* In galleries, each div contains an image and its caption. The width is the one
+   of the image, long captions are wrapped. */
+div > div {
+  width: min-content;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+div > div:hover {
+  border-color: var(--accent);
+}
+
+div > div a {
+  color: inherit;
+}
+
+div > div img {
+  max-width: calc(100vw - 50px);
+  margin-bottom: 6px;
+  border-radius: 3px;
+  /* Many screenshots are mostly white. */
+  outline: 1px solid var(--border);
+}
+
+/* The image is already a block, no need for a line break. */
+div > div br {
+  display: none;
+}
+
+/* Latest screenshot of a student. */
+
+body > a > img {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+body > a + p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 16px 16px 32px;
+  }
 }
