@@ -45,7 +45,7 @@ let store ~student ~client ~event ~screenshot =
     let lastname = canonize @@ Student.lastname student in
     Printf.sprintf "%s-%s-%04d%02d%02d-%02d%02d%02d.png" lastname firstname (tm.tm_year+1900) (tm.tm_mon+1) tm.tm_mday tm.tm_hour tm.tm_min tm.tm_sec
   in
-  let dir = Filename.concat !Config.events event in
+  let dir = Filename.concat (Config.events ()) event in
   if Sys.file_exists dir then assert (Sys.is_directory dir) else Sys.mkdir dir 0o755;
   let full_filename = Filename.concat dir filename in
   let oc = open_out full_filename in
@@ -403,17 +403,20 @@ let static_loader root path request =
 let () =
   let test = ref false in
   let admin_password = ref None in
-  Config.load @@ Filename.concat !Config.data "ssr.yml";
+  let configs = ref [] in
   Arg.parse
     (Arg.align
        [
          "--admin-password", Arg.String (fun s -> admin_password := Some s), " Admin password.";
-         "--config", Arg.String Config.load, "file Configuration file (default: ssr.yml in the data directory).";
+         "--config", Arg.String (fun s -> configs := s :: !configs), "file Additional configuration file, loaded after ssr.yml from the data directory.";
+         "--data", Arg.Set_string Config.data, "dir Directory where data is stored (default: data).";
          "--test", Arg.Set test, " Only run tests.";
        ]
     )
     (fun _ -> ())
     "ssr [options]";
+  (* Configuration files are loaded once all the arguments are parsed, since the data directory can be changed. *)
+  List.iter Config.load (Filename.concat !Config.data "ssr.yml" :: List.rev !configs);
   Option.iter (fun s -> Config.admin_password := s) !admin_password;
 
   let basic_auth ~user ~password handler request =
@@ -440,12 +443,12 @@ let () =
            Dream.get "/ssr.css" @@ Dream.from_filesystem "static" "ssr.css";
            Dream.post "/upload" upload;
            Dream.scope "/static" [ensure_static] [
-             Dream.get "/**" @@ Dream.static ~loader:static_loader !Config.static;
+             Dream.get "/**" @@ Dream.static ~loader:static_loader (Config.static ());
            ];
            Dream.scope "/admin" [ensure_admin] [
              Dream.get "/" admin;
              Dream.get "/screenshot/:event/:lastname/:firstname" latest_screenshot;
-             Dream.get "/screenshot/**" @@ Dream.static !Config.events;
+             Dream.get "/screenshot/**" @@ Dream.static (Config.events ());
              Dream.get "/screenshots/" all_screenshots;
              Dream.get "/screenshots/:event/:lastname/:firstname" screenshots;
              Dream.get "/video/:event/:lastname/:firstname" @@ video;

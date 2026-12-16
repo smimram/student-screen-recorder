@@ -45,10 +45,10 @@ let availability file yaml =
 let data = ref "data"
 
 (** Path where static files are stored. *)
-let static = ref "data/static"
+let static () = Filename.concat !data "static"
 
 (** Path where screenshots for events are stored. *)
-let events = ref "data/events"
+let events () = Filename.concat !data "events"
 
 (** Load the configuration file. *)
 let load fname =

@@ -11,11 +11,11 @@ type t =
 
 (** All available events. *)
 let list () =
-  if not (Sys.file_exists !Config.events) then failwith ("Please create directory " ^ !Config.events ^ " to store events.");
-  Sys.readdir !Config.events
+  if not (Sys.file_exists (Config.events ())) then failwith ("Please create directory " ^ Config.events () ^ " to store events.");
+  Sys.readdir (Config.events ())
   |> Array.to_list
   |> List.sort compare
-  |> List.filter (fun d -> Sys.is_directory @@ Filename.concat !Config.events d)
+  |> List.filter (fun d -> Sys.is_directory @@ Filename.concat (Config.events ()) d)
 
 let exists event =
   List.mem event @@ list ()
@@ -27,14 +27,14 @@ let find_opt name =
 (** Whether current time is within the opening time of event. *)
 let valid time _event =
   (* TODO: parse opening and closing time *)
-  (* let conf = Filename.concat (Filename.concat !Config.events name) "_event.yml" in *)
+  (* let conf = Filename.concat (Filename.concat (Config.events ()) name) "_event.yml" in *)
   (* if not @@ Sys.file_exists conf then *)
   let opening = None in
   let closing = None in
   (match opening with Some t -> t <= time | None -> true)
   && (match closing with Some t -> time <= t | None -> true)
 
-let dir event = Filename.concat !Config.events event
+let dir event = Filename.concat (Config.events ()) event
 
 let screenshots_rows event =
   let csv = Filename.concat (dir event) "screenshots.csv" in

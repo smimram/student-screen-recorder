@@ -13,6 +13,12 @@ make serve
 
 in the main directory. This runs the server which is used to collect screenshots and view them. You can test that it is running by going to <http://localhost:8080>.
 
+All the data (screenshots, configuration and static files) is stored in the `data` directory by default. Another one can be used with the `--data` option:
+
+```
+dune exec src/ssr.exe -- --data /path/to/data
+```
+
 However, if you are running in production, I strongly suggest that you use the docker image (see below).
 
 ## Preparing an exam
