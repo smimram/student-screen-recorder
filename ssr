@@ -1,0 +1,5 @@
+#!/bin/sh
+
+# All paths are relative to the root of the repository.
+cd "$(dirname "$0")" || exit 1
+exec dune exec src/ssr.exe -- "$@"
