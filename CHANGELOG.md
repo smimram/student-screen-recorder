@@ -3,6 +3,7 @@
 
 - Nicer css.
 - Add `--data` option to specify the data directory.
+- Normalize the case of student names.
 
 0.1.0 (2026-12-15)
 =====

@@ -9,10 +9,12 @@ type t =
     lastname : string;
   }
 
+(** Create a user. Names are put in canonical form, so that the same student is
+    always recognized regardless of the case. *)
 let make ~firstname ~lastname =
   {
-    firstname;
-    lastname;
+    firstname = String.capitalize_words firstname;
+    lastname = String.capitalize_words lastname;
   }
 
 let firstname u = u.firstname

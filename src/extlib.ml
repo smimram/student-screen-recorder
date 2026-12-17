@@ -150,6 +150,39 @@ module String = struct
   include String
 
   let space_to_dash s = String.init (String.length s) (fun i -> if s.[i] = ' ' then '-' else s.[i])
+
+  (** Change the case of a unicode character. The standard library only handles
+      ASCII, we also support accented latin letters (up to U+017F). *)
+  let uchar_case ~upper u =
+    let c = Uchar.to_int u in
+    let within = List.exists (fun (a,b) -> a <= c && c <= b) in
+    let c =
+      (* Uppercase and lowercase are separated by 32. *)
+      if upper && within [0x61,0x7a; 0xe0,0xf6; 0xf8,0xfe] then c - 32
+      else if not upper && within [0x41,0x5a; 0xc0,0xd6; 0xd8,0xde] then c + 32
+      else if upper && c = 0xff then 0x178
+      else if not upper && c = 0x178 then 0xff
+      (* Uppercase is even and lowercase is the next one. *)
+      else if within [0x100,0x12f; 0x132,0x137; 0x14a,0x177] then if upper then c land (lnot 1) else c lor 1
+      (* Uppercase is odd and lowercase is the next one. *)
+      else if within [0x139,0x148; 0x179,0x17e] then if upper then c - 1 + c land 1 else c + c land 1
+      else c
+    in
+    Uchar.of_int c
+
+  (** Put the first letter of each word (separated by spaces or hyphens) in uppercase and
+      the others in lowercase. The string is supposed to be encoded in UTF-8. *)
+  let capitalize_words s =
+    let b = Buffer.create (String.length s) in
+    let rec aux upper i =
+      if i < String.length s then
+        let d = String.get_utf_8_uchar s i in
+        let u = Uchar.utf_decode_uchar d in
+        Buffer.add_utf_8_uchar b (uchar_case ~upper u);
+        aux (s.[i] = ' ' || s.[i] = '-') (i + Uchar.utf_decode_length d)
+    in
+    aux true 0;
+    Buffer.contents b
 end
 
 module Yaml = struct
