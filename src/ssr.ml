@@ -370,6 +370,7 @@ let screenshots request =
   let event = Dream.param request "event" in
   let lastname = Dream.param request "lastname" in
   let firstname = Dream.param request "firstname" in
+  List.iter check_string [event; lastname; firstname];
   let student = Student.make ~firstname ~lastname in
   let files = List.map Filename.basename @@ Event.student_screenshots event student in
   let screenshots =
