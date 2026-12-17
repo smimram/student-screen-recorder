@@ -347,32 +347,16 @@ let video_stream =
       "-f"; "webm"; "-"
     ]
 
-(** Page playing the video of a student. The video is generated on the fly, so
-    that the browser cannot seek in it: we fetch it entirely before playing it. *)
+(** Page playing the video of a student, see static/video.js. *)
 let video =
   export_screenshots @@ fun ~event ~student _ ->
   let body =
     HTML.h1 (Printf.sprintf "Video of %s (%s)" (Student.to_string student) event)
     ^ Printf.sprintf
 {|<p id="status">Generating the video, this can take some time...</p>
-<video id="video" controls hidden></video>
+<video id="video" controls></video>
 <p><a id="download" class="button" download="%s.webm" hidden>download</a></p>
-<script>
-  (async () => {
-    const get = id => document.getElementById(id);
-    try {
-      const response = await fetch(location.pathname + "/stream");
-      if (!response.ok) throw new Error(await response.text());
-      const url = URL.createObjectURL(await response.blob());
-      get("video").src = url;
-      get("download").href = url;
-      get("video").hidden = get("download").hidden = false;
-      get("status").hidden = true;
-    } catch (e) {
-      get("status").textContent = "Could not load the video: " + e.message;
-    }
-  })();
-</script>|}
+<script src="/video.js"></script>|}
       (Student.slug student)
   in
   Dream.html @@ HTML.html body
@@ -472,6 +456,7 @@ let () =
            Dream.get "/" @@ (fun _ -> Dream.text "Hi SSR people!");
            Dream.get "/ssr.js" @@ Dream.from_filesystem "static" "ssr.js";
            Dream.get "/ssr.css" @@ Dream.from_filesystem "static" "ssr.css";
+           Dream.get "/video.js" @@ Dream.from_filesystem "static" "video.js";
            Dream.post "/upload" upload;
            Dream.scope "/static" [ensure_static] [
              Dream.get "/**" @@ Dream.static ~loader:static_loader (Config.static ());

@@ -257,7 +257,7 @@ body > a + p {
 
 /* Video of a student. */
 
-video:not([hidden]) {
+video {
   display: block;
   width: 100%;
   max-height: 80vh;
