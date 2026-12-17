@@ -387,26 +387,39 @@ let screenshots request =
   let body = HTML.html ~head screenshots in
   Dream.html body
 
-(** Latest screenshot from a student. *)
+(** Latest screenshot from a student. The image is only sent if it has changed
+    since the last request of the browser. *)
 let latest_screenshot request =
   let event = Dream.param request "event" in
   let lastname = Dream.param request "lastname" in
   let firstname = Dream.param request "firstname" in
   let student = Student.make ~firstname ~lastname in
-  let files = if Event.exists event then Event.student_screenshots event student else [] in
-  (* Screenshots are recorded in chronological order. *)
-  match List.rev files with
-  | [] -> Dream.respond ~status:`Not_Found "No screenshot found."
-  | file::_ ->
-     let file = Filename.basename file in
-     let url = "/admin/screenshot/"^event^"/"^file in
-     let body =
-       HTML.h1 (Printf.sprintf "Latest screenshot from %s %s (%s)" firstname lastname event)
-       ^ HTML.a ~target:"_blank" url (HTML.img ~width:"100%" url)
-       ^ HTML.p file
-     in
-     let head = {|<meta http-equiv="refresh" content="10">|} in
-     Dream.html @@ HTML.html ~head body
+  match if Event.exists event then Event.student_latest_screenshot event student else None with
+  | Some file when Sys.file_exists file ->
+     let modified = Time.to_http (Unix.stat file).st_mtime in
+     let headers = ["Last-Modified", modified; "Cache-Control", "no-cache"] in
+     if Dream.header request "If-Modified-Since" = Some modified then Dream.empty ~headers `Not_Modified
+     else
+       let%lwt response = Dream.from_filesystem (Filename.dirname file) (Filename.basename file) request in
+       List.iter (fun (name, value) -> Dream.set_header response name value) headers;
+       Lwt.return response
+  | _ -> Dream.respond ~status:`Not_Found "No screenshot found."
+
+(** Page showing the latest screenshot from a student, see static/live.js. *)
+let live request =
+  let event = Dream.param request "event" in
+  let lastname = Dream.param request "lastname" in
+  let firstname = Dream.param request "firstname" in
+  List.iter check_string [event; lastname; firstname];
+  let body =
+    HTML.h1 (Printf.sprintf "Latest screenshot from %s %s (%s)" firstname lastname event)
+    ^ Printf.sprintf
+{|<a id="link" target="_blank" href="/admin/screenshot/%s/%s/%s/latest"><img id="screenshot" width="100%%"></a>
+<p id="caption"></p>
+<script src="/live.js"></script>|}
+      event lastname firstname
+  in
+  Dream.html @@ HTML.html body
 
 (** Load a static file, if it is currently available. *)
 let static_loader root path request =
@@ -457,13 +470,15 @@ let () =
            Dream.get "/ssr.js" @@ Dream.from_filesystem "static" "ssr.js";
            Dream.get "/ssr.css" @@ Dream.from_filesystem "static" "ssr.css";
            Dream.get "/video.js" @@ Dream.from_filesystem "static" "video.js";
+           Dream.get "/live.js" @@ Dream.from_filesystem "static" "live.js";
            Dream.post "/upload" upload;
            Dream.scope "/static" [ensure_static] [
              Dream.get "/**" @@ Dream.static ~loader:static_loader (Config.static ());
            ];
            Dream.scope "/admin" [ensure_admin] [
              Dream.get "/" admin;
-             Dream.get "/screenshot/:event/:lastname/:firstname" latest_screenshot;
+             Dream.get "/screenshot/:event/:lastname/:firstname" live;
+             Dream.get "/screenshot/:event/:lastname/:firstname/latest" latest_screenshot;
              Dream.get "/screenshot/**" @@ Dream.static (Config.events ());
              Dream.get "/screenshots/" all_screenshots;
              Dream.get "/screenshots/:event/:lastname/:firstname" screenshots;

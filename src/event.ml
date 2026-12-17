@@ -69,6 +69,12 @@ let student_screenshots event s =
        )
   |> List.map (Filename.concat dir)
 
+(** Latest screenshot from a student, if any. *)
+let student_latest_screenshot event s =
+  (* Screenshots are recorded in chronological order. *)
+  student_screenshots event s
+  |> List.fold_left (fun _ file -> Some file) None
+
 let () = ()
 
 (*

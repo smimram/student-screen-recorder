@@ -1,6 +1,6 @@
 /* Style for the administrative pages. The generated HTML has few classes, so
    that we mostly rely on its structure: see [admin], [all_screenshots], [screenshots]
-   and [latest_screenshot] in src/ssr.ml. */
+   and [live] in src/ssr.ml. */
 
 :root {
   --background: #f5f6f8;

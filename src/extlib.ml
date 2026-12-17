@@ -144,6 +144,14 @@ module Time = struct
     let open Unix in
     let tm = Unix.localtime t in
     Printf.sprintf "%04d-%02d-%02d %02d:%02d" (tm.tm_year+1900) (tm.tm_mon+1) tm.tm_mday tm.tm_hour tm.tm_min
+
+  (** Time in the format of HTTP headers, such as "Thu, 17 Dec 2026 09:00:00 GMT". *)
+  let to_http t =
+    let open Unix in
+    let tm = Unix.gmtime t in
+    let day = [|"Sun"; "Mon"; "Tue"; "Wed"; "Thu"; "Fri"; "Sat"|].(tm.tm_wday) in
+    let month = [|"Jan"; "Feb"; "Mar"; "Apr"; "May"; "Jun"; "Jul"; "Aug"; "Sep"; "Oct"; "Nov"; "Dec"|].(tm.tm_mon) in
+    Printf.sprintf "%s, %02d %s %04d %02d:%02d:%02d GMT" day tm.tm_mday month (tm.tm_year+1900) tm.tm_hour tm.tm_min tm.tm_sec
 end
 
 module String = struct
