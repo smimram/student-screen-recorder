@@ -319,7 +319,8 @@ let video_size files =
   let clamp m n = max 64 (min m n) / 2 * 2 in
   clamp 7680 width, clamp 4320 height
 
-let video =
+(** Generate the video of a student. *)
+let video_stream =
   export_screenshots @@ fun ~event ~student files ->
   Dream.log "Generating video for %s in %s" (Student.to_string student) event;
   let width, height = video_size files in
@@ -332,7 +333,7 @@ let video =
         Lwt_io.write oc data)
       files
   in
-  export ~content_type:"video/x-matroska" ~filename:(Student.slug student ^ ".mkv") ~input
+  export ~content_type:"video/webm" ~filename:(Student.slug student ^ ".webm") ~input
     [
       "ffmpeg"; "-v"; "warning";
       "-framerate"; "1/10"; "-f"; "image2pipe"; "-i"; "-";
@@ -343,8 +344,38 @@ let video =
       "-svtav1-params"; "lp=2";
       (* The duration cannot be added afterwards when streaming, so we announce it. *)
       "-metadata:s:v"; Printf.sprintf "DURATION=%d" (10 * List.length files);
-      "-f"; "matroska"; "-"
+      "-f"; "webm"; "-"
     ]
+
+(** Page playing the video of a student. The video is generated on the fly, so
+    that the browser cannot seek in it: we fetch it entirely before playing it. *)
+let video =
+  export_screenshots @@ fun ~event ~student _ ->
+  let body =
+    HTML.h1 (Printf.sprintf "Video of %s (%s)" (Student.to_string student) event)
+    ^ Printf.sprintf
+{|<p id="status">Generating the video, this can take some time...</p>
+<video id="video" controls hidden></video>
+<p><a id="download" class="button" download="%s.webm" hidden>download</a></p>
+<script>
+  (async () => {
+    const get = id => document.getElementById(id);
+    try {
+      const response = await fetch(location.pathname + "/stream");
+      if (!response.ok) throw new Error(await response.text());
+      const url = URL.createObjectURL(await response.blob());
+      get("video").src = url;
+      get("download").href = url;
+      get("video").hidden = get("download").hidden = false;
+      get("status").hidden = true;
+    } catch (e) {
+      get("status").textContent = "Could not load the video: " + e.message;
+    }
+  })();
+</script>|}
+      (Student.slug student)
+  in
+  Dream.html @@ HTML.html body
 
 let zip =
   export_screenshots @@ fun ~event ~student files ->
@@ -452,6 +483,7 @@ let () =
              Dream.get "/screenshots/" all_screenshots;
              Dream.get "/screenshots/:event/:lastname/:firstname" screenshots;
              Dream.get "/video/:event/:lastname/:firstname" @@ video;
+             Dream.get "/video/:event/:lastname/:firstname/stream" @@ video_stream;
              Dream.get "/zip/:event/:lastname/:firstname" @@ zip;
              Dream.get "/test/" @@ Dream.from_filesystem "static" "test.html";
            ];

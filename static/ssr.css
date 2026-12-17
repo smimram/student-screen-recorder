@@ -140,11 +140,10 @@ body > ul:first-child a:hover {
   text-decoration: none;
 }
 
-/* Buttons, for each student in the list of events. */
+/* Buttons */
 
 .button {
   display: inline-block;
-  margin-left: 4px;
   padding: 2px 10px;
   background: var(--background);
   border: 1px solid var(--border);
@@ -153,13 +152,23 @@ body > ul:first-child a:hover {
   font-weight: 500;
 }
 
-.button:first-of-type {
-  margin-left: 12px;
-}
-
 .button:hover {
   border-color: var(--accent);
   text-decoration: none;
+}
+
+/* For each student in the list of events. */
+
+li > .button {
+  margin-left: 4px;
+}
+
+li > .button:first-of-type {
+  margin-left: 12px;
+}
+
+[hidden] {
+  display: none;
 }
 
 /* Warnings: the only section with a paragraph just after the first title. */
@@ -244,6 +253,16 @@ body > a > img {
 body > a + p {
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Video of a student. */
+
+video:not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 80vh;
+  background: black;
+  border-radius: var(--radius);
 }
 
 @media (max-width: 640px) {
