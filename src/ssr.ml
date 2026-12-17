@@ -187,11 +187,11 @@ let admin _ =
                Event.students event
                |> List.map
                     (fun s ->
-                      let video = HTML.a (Printf.sprintf "video/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "video" in
-                      let zip = HTML.a (Printf.sprintf "zip/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "images" in
-                      let screenshots = HTML.a (Printf.sprintf "screenshots/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "screenshots" in
-                      let live = HTML.a (Printf.sprintf "screenshot/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "live" in
-                      Printf.sprintf "%s [ %s | %s | %s | %s ]" (Student.to_string s) video zip screenshots live
+                      let video = HTML.a ~class_:"button" (Printf.sprintf "video/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "video" in
+                      let zip = HTML.a ~class_:"button" (Printf.sprintf "zip/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "images" in
+                      let screenshots = HTML.a ~class_:"button" (Printf.sprintf "screenshots/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "screenshots" in
+                      let live = HTML.a ~class_:"button" (Printf.sprintf "screenshot/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "live" in
+                      String.concat " " [Student.to_string s; video; zip; screenshots; live]
                     )
                |> List.map HTML.li
                |> HTML.ol

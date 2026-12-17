@@ -37,13 +37,18 @@ let ol l = "<ol>" ^ String.concat "\n" l ^ "</ol>\n"
 
 let li s = "<li>" ^ s ^ "</li>\n"
 
-let a ?target href s =
+let a ?class_ ?target href s =
+  let class_ =
+    match class_ with
+    | Some c -> Printf.sprintf " class=\"%s\"" c
+    | None -> ""
+  in
   let target =
     match target with
     | Some target -> Printf.sprintf " target=\"%s\"" target
     | None -> ""
   in
-  Printf.sprintf "<a%s href=\"%s\">%s</a>" target href s
+  Printf.sprintf "<a%s%s href=\"%s\">%s</a>" class_ target href s
 
 let img ?width src =
   let width =

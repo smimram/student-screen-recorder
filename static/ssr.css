@@ -1,5 +1,5 @@
-/* Style for the administrative pages. The generated HTML has no classes, so
-   that we rely on its structure: see [admin], [all_screenshots], [screenshots]
+/* Style for the administrative pages. The generated HTML has few classes, so
+   that we mostly rely on its structure: see [admin], [all_screenshots], [screenshots]
    and [latest_screenshot] in src/ssr.ml. */
 
 :root {
@@ -136,6 +136,28 @@ body > ul:first-child a {
 }
 
 body > ul:first-child a:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+/* Buttons, for each student in the list of events. */
+
+.button {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 10px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.button:first-of-type {
+  margin-left: 12px;
+}
+
+.button:hover {
   border-color: var(--accent);
   text-decoration: none;
 }
