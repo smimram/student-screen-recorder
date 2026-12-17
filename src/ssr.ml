@@ -188,10 +188,9 @@ let admin _ =
                |> List.map
                     (fun s ->
                       let video = HTML.a ~class_:"button" (Printf.sprintf "video/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "video" in
-                      let zip = HTML.a ~class_:"button" (Printf.sprintf "zip/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "images" in
                       let screenshots = HTML.a ~class_:"button" (Printf.sprintf "screenshots/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "screenshots" in
                       let live = HTML.a ~class_:"button" (Printf.sprintf "screenshot/%s/%s/%s" event (Student.lastname s) (Student.firstname s)) "live" in
-                      String.concat " " [Student.to_string s; video; zip; screenshots; live]
+                      String.concat " " [Student.to_string s; video; screenshots; live]
                     )
                |> List.map HTML.li
                |> HTML.ol
@@ -355,7 +354,7 @@ let video =
     ^ Printf.sprintf
 {|<p id="status">Generating the video, this can take some time...</p>
 <video id="video" controls></video>
-<p><a id="download" class="button" download="%s.webm" hidden>download</a></p>
+<p><a id="download" class="button" download="%s.webm" hidden>Download</a></p>
 <script src="/video.js"></script>|}
       (Student.slug student)
   in
@@ -375,6 +374,7 @@ let screenshots request =
   let files = List.map Filename.basename @@ Event.student_screenshots event student in
   let screenshots =
     HTML.h1 (Printf.sprintf "Screenshots from %s %s (%s)" firstname lastname event) ^
+    HTML.p (HTML.a ~class_:"button" (Printf.sprintf "/admin/zip/%s/%s/%s" event lastname firstname) "Download") ^
     HTML.div ~style:"display: flex; flex-wrap: wrap; gap: 10px;"
       (
         files
